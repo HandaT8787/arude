@@ -24,10 +24,26 @@ RSpec.describe "Admin::Groups", type: :request do
 
     context "管理者の時" do
       before { sign_in(admin) }
+      let!(:owner) { create(:user) }
+      let!(:owner_membership) { create(:group_membership, :owner, user: owner, group: target_group) }
 
       it "一覧を開ける" do
         get admin_groups_path
         expect(response).to have_http_status(:ok)
+      end
+
+      it "オーナー不在のグループにはバッジが出る" do
+        expect(target_group.owner).to eq(owner)
+        owner.update!(status: "withdrawn")
+        get admin_groups_path
+        expect(target_group.owner).to be_nil
+        expect(response.body).to include("オーナー不在")
+      end
+
+      it "オーナーがいるグループにはバッジが出ない" do
+        expect(target_group.owner).to eq(owner)
+        get admin_groups_path
+        expect(response.body).not_to include("オーナー不在")
       end
     end
   end
