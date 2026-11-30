@@ -88,6 +88,20 @@ RSpec.describe "GroupMemberships", type: :request do
       end
     end
 
+    context "他のメンバーが全員退会済みのオーナーの時" do
+      let!(:last_owner) { create(:user) }
+      let!(:last_group) { create(:group) }
+      let!(:last_membership) { create(:group_membership, :owner, user: last_owner, group: last_group) }
+
+      it "オーナー退会時、他のメンバーが全員退会済みであればグループを削除する" do
+        sign_in(last_owner)
+        last_post = create(:post, group: last_group, user: last_owner)
+        create(:group_membership, user: create(:user, :withdrawn), group: last_group)
+        expect { delete group_group_membership_path(last_group, last_membership) }.to change(Group, :count).by(-1)
+        expect(last_post.reload.group_id).to be_nil
+      end
+    end
+
     context "唯一のメンバーのオーナーの時" do
       let!(:solo_group) { create(:group) }
       let!(:solo_owner) { create(:user) }
