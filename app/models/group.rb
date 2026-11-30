@@ -13,8 +13,9 @@ class Group < ApplicationRecord
     group_memberships.joins(:user).find_by(role: "owner", users: { status: "active" })&.user
   end
 
-  # 退会時にグループを削除するかの判断に使う
+  # 退会済みのメンバーは数えない
+  # 残りが退会済みのメンバーだけのグループでオーナーが退会できなくなるのを防ぐため
   def solo_member?
-    group_memberships.count == 1
+    group_memberships.joins(:user).where(users: { status: "active" }).count == 1
   end
 end
