@@ -60,6 +60,9 @@ RSpec.describe "Admin::Users", type: :request do
 
   describe "PATCH /admin/users/:id" do
     let(:target_user) { create(:user) }
+    let!(:owner) { create(:user) }
+    let!(:target_group) { create(:group) }
+    let!(:owner_membership) { create(:group_membership, :owner, user: owner, group: target_group) }
 
     context "管理者の時" do
       before { sign_in(admin) }
@@ -68,6 +71,14 @@ RSpec.describe "Admin::Users", type: :request do
         patch admin_user_path(target_user), params: { user: { status: "withdrawn" } }
         expect(response).to redirect_to(admin_user_path(target_user))
         expect(target_user.reload.status).to eq("withdrawn")
+      end
+
+      it "オーナーのみのグループからオーナーを退会させるとグループが残る" do
+        expect(target_group.owner).to eq(owner)
+        patch admin_user_path(owner), params: { user: { status: "withdrawn" } }
+        expect(Group.exists?(target_group.id)).to be true
+        expect(target_group.reload.owner).to be_nil
+        expect(owner.reload.status).to eq("withdrawn")
       end
     end
 
