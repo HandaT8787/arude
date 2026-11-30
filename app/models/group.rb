@@ -1,7 +1,7 @@
 class Group < ApplicationRecord
   # グループを削除すると参加の記録（メンバーシップ）も消える
   has_many :group_memberships, dependent: :destroy
-  has_many :user, through: :group_memberships
+  has_many :users, through: :group_memberships
 
   # グループを削除するとグループ投稿のグループIDが空になり、全体投稿に変わる
   has_many :posts, dependent: :nullify
